@@ -1860,7 +1860,7 @@ h += '<div class="flex-row" style="margin-bottom:6px;">' +
 '<span style="font-size:0.8rem;width:55px;color:var(--text-muted);">Serie ' + (i+1) + '</span>' +
 '<input type="number" placeholder="Kg" id="nuevo-serie-peso-' + i + '" style="margin:0;padding:6px;">' +
 '<input type="number" placeholder="Reps" id="nuevo-serie-reps-' + i + '" style="margin:0;padding:6px;">' +
-'<input type="number" placeholder="Tiempo (s)" id="nuevo-serie-tiempo-' + i + '" style="margin:0;padding:6px;"></div>';
+'<input type="number" placeholder="Tiempo (min)" step="0.1" min="0" id="nuevo-serie-tiempo-' + i + '" style="margin:0;padding:6px;"></div>';
 }
 container.innerHTML = h;
 }
@@ -1884,7 +1884,8 @@ let seriesArr = [];
 for(let i=0; i<cant; i++) {
 let p = document.getElementById('nuevo-serie-peso-' + i).value;
 let r = document.getElementById('nuevo-serie-reps-' + i).value;
-let t = document.getElementById('nuevo-serie-tiempo-' + i).value;
+let minutos = parseFloat(document.getElementById('nuevo-serie-tiempo-' + i).value) || 0;
+let t = Math.round(minutos * 60);
 seriesArr.push({ peso: p, reps: r, tiempo: t });
 }
 ejercicioObj.series = seriesArr;
@@ -1909,7 +1910,7 @@ let detalle = '';
 if(ej.isCardio) {
 detalle = 'Cardio: ' + (ej.minutos || 0) + ' mins ' + (ej.km ? '- ' + ej.km + ' km' : '');
 } else if(Array.isArray(ej.series)) {
-detalle = ej.series.map((s, sidx) => 'S' + (sidx+1) + ': ' + (s.tiempo ? (s.tiempo + ' s') : ((s.peso || 0) + 'kg x ' + (s.reps || 0) + 'r'))).join(' | ');
+detalle = ej.series.map((s, sidx) => 'S' + (sidx+1) + ': ' + (s.tiempo ? ('⏱️ ' + formatearCuentaRegresiva(Number(s.tiempo))) : ((s.peso || 0) + 'kg x ' + (s.reps || 0) + 'r'))).join(' | ');
 }
 const videoAction = Array.isArray(ej.videos) && ej.videos.length
 ? 'mostrarVideosEjercicio(rutinasPersonalizadas[rutinaSeleccionadaKey][' + idx + '])'
@@ -2018,7 +2019,7 @@ const serie = existentes[i] || {};
 html += '<div class="flex-row" style="margin-bottom:6px;"><span style="font-size:0.8rem;width:55px;color:var(--text-muted);">Serie ' + (i+1) + '</span>' +
 '<input type="number" placeholder="Kg" id="edit-serie-peso-' + i + '" value="' + escapeHtmlAttr(serie.peso || '') + '" style="margin:0;padding:6px;">' +
 '<input type="number" placeholder="Reps" id="edit-serie-reps-' + i + '" value="' + escapeHtmlAttr(serie.reps || '') + '" style="margin:0;padding:6px;">' +
-'<input type="number" placeholder="Tiempo (s)" id="edit-serie-tiempo-' + i + '" value="' + escapeHtmlAttr(serie.tiempo || '') + '" style="margin:0;padding:6px;"></div>';
+'<input type="number" placeholder="Tiempo (min)" step="0.1" min="0" id="edit-serie-tiempo-' + i + '" value="' + escapeHtmlAttr(serie.tiempo ? (Number(serie.tiempo) / 60) : '') + '" style="margin:0;padding:6px;"></div>';
 }
 container.innerHTML = html;
 }
@@ -2069,7 +2070,8 @@ let seriesArr = [];
 for(let i=0; i<cant; i++) {
 let p = document.getElementById(`edit-serie-peso-${i}`).value;
 let r = document.getElementById(`edit-serie-reps-${i}`).value;
-let t = document.getElementById(`edit-serie-tiempo-${i}`).value;
+let minutos = parseFloat(document.getElementById(`edit-serie-tiempo-${i}`).value) || 0;
+let t = Math.round(minutos * 60);
 seriesArr.push({ peso: p, reps: r, tiempo: t });
 }
 ej.series = seriesArr;
