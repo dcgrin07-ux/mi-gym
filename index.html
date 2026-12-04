@@ -2205,7 +2205,9 @@ series: ejercicio.isCardio ? [] : seriesPrevias.map((serie, serieIdx) => ({
 numero: Number(serie.numero) || serieIdx + 1,
 peso: serie.peso || '',
 reps: serie.reps || '',
-tiempo: serie.tiempo || '',
+tiempo: Number(serie.tiempo) || 0,
+temporizadorRestante: serie.temporizadorRestante !== undefined ? Math.max(0, Number(serie.temporizadorRestante) || 0) : (Number(serie.tiempo) || 0),
+temporizadorHasta: Number(serie.temporizadorHasta) || null,
 completada: serie.completada === true
 }))
 };
@@ -2306,6 +2308,9 @@ return {
 numero,
 peso: ultima && String(ultima.peso || '').trim() !== '' ? ultima.peso : (serie.peso || ''),
 reps: ultima && String(ultima.reps || '').trim() !== '' ? ultima.reps : (serie.reps || ''),
+tiempo: Number(serie.tiempo) || 0,
+temporizadorRestante: Number(serie.tiempo) || 0,
+temporizadorHasta: null,
 completada: false
 };
 })
@@ -2361,6 +2366,96 @@ irA('view-home');
 }
 }
 
+let temporizadoresSeriesInterval = null;
+
+function formatearCuentaRegresiva(segundos) {
+const total = Math.max(0, Math.floor(Number(segundos) || 0));
+return String(Math.floor(total / 60)).padStart(2, '0') + ':' + String(total % 60).padStart(2, '0');
+}
+
+function asegurarIntervaloTemporizadoresSeries() {
+if (!borradorSesion || !borradorSesion.resultados) return;
+const hayActivo = borradorSesion.resultados.some(r => (r.series || []).some(s => Number(s.temporizadorHasta) > 0));
+if (hayActivo && !temporizadoresSeriesInterval) temporizadoresSeriesInterval = setInterval(actualizarTemporizadoresSeries, 250);
+}
+
+function actualizarTemporizadoresSeries() {
+if (!borradorSesion || !borradorSesion.resultados) {
+if (temporizadoresSeriesInterval) clearInterval(temporizadoresSeriesInterval);
+temporizadoresSeriesInterval = null;
+return;
+}
+let hayActivo = false;
+let finalizo = false;
+borradorSesion.resultados.forEach(resultado => (resultado.series || []).forEach((serie, idx) => {
+if (!(Number(serie.temporizadorHasta) > 0)) return;
+const restante = Math.max(0, Math.ceil((Number(serie.temporizadorHasta) - Date.now()) / 1000));
+serie.temporizadorRestante = restante;
+const display = document.getElementById('g-serie-countdown-' + idx);
+if (display) display.innerText = formatearCuentaRegresiva(restante);
+if (restante === 0) {
+serie.temporizadorHasta = null;
+serie.completada = true;
+resultado.realizado = true;
+finalizo = true;
+} else hayActivo = true;
+}));
+if (finalizo) {
+guardarLocal();
+if (borradorSesion && borradorSesion.resultados[guiadoIndice]) cargarPasoGuiado();
+}
+if (!hayActivo) {
+if (temporizadoresSeriesInterval) clearInterval(temporizadoresSeriesInterval);
+temporizadoresSeriesInterval = null;
+}
+}
+
+function iniciarTemporizadorSerie(indiceSerie) {
+if (!borradorSesion) return;
+guardarEstadoGuiadoActual();
+const resultado = borradorSesion.resultados[guiadoIndice];
+const serie = resultado && resultado.series ? resultado.series[indiceSerie] : null;
+const input = document.getElementById('g-serie-t-' + indiceSerie);
+if (!serie || !input) return;
+const duracion = Math.round((parseFloat(input.value) || 0) * 60);
+if (duracion < 1) { alert('Ingresá la duración en minutos para iniciar el cronómetro.'); return; }
+serie.tiempo = duracion;
+serie.temporizadorRestante = serie.temporizadorRestante > 0 ? serie.temporizadorRestante : duracion;
+serie.temporizadorHasta = Date.now() + serie.temporizadorRestante * 1000;
+serie.completada = false;
+guardarLocal();
+asegurarIntervaloTemporizadoresSeries();
+actualizarTemporizadoresSeries();
+}
+
+function pausarTemporizadorSerie(indiceSerie) {
+if (!borradorSesion) return;
+const serie = borradorSesion.resultados[guiadoIndice]?.series?.[indiceSerie];
+if (!serie || !serie.temporizadorHasta) return;
+serie.temporizadorRestante = Math.max(0, Math.ceil((Number(serie.temporizadorHasta) - Date.now()) / 1000));
+serie.temporizadorHasta = null;
+guardarLocal();
+actualizarTemporizadoresSeries();
+const display = document.getElementById('g-serie-countdown-' + indiceSerie);
+if (display) display.innerText = formatearCuentaRegresiva(serie.temporizadorRestante);
+}
+
+function reiniciarTemporizadorSerie(indiceSerie) {
+if (!borradorSesion) return;
+const serie = borradorSesion.resultados[guiadoIndice]?.series?.[indiceSerie];
+const input = document.getElementById('g-serie-t-' + indiceSerie);
+if (!serie || !input) return;
+const duracion = Math.round((parseFloat(input.value) || 0) * 60);
+serie.temporizadorHasta = null;
+serie.temporizadorRestante = duracion;
+serie.tiempo = duracion;
+serie.completada = false;
+guardarLocal();
+actualizarTemporizadoresSeries();
+const display = document.getElementById('g-serie-countdown-' + indiceSerie);
+if (display) display.innerText = formatearCuentaRegresiva(duracion);
+}
+
 function guardarEstadoGuiadoActual() {
 if (!borradorSesion) return;
 asegurarResultadosSesion();
@@ -2381,7 +2476,11 @@ const reps = document.getElementById('g-serie-r-' + idx);
 const tiempo = document.getElementById('g-serie-t-' + idx);
 if (peso) serie.peso = peso.value;
 if (reps) serie.reps = reps.value;
-if (tiempo) serie.tiempo = tiempo.value;
+if (tiempo) {
+const minutos = parseFloat(tiempo.value) || 0;
+serie.tiempo = Math.round(minutos * 60);
+if (serie.temporizadorRestante === undefined) serie.temporizadorRestante = serie.tiempo;
+}
 });
 res.realizado = res.series.some(serie => serie.completada === true);
 }
@@ -2397,6 +2496,7 @@ const res = borradorSesion.resultados[guiadoIndice];
 const serie = res && res.series ? res.series[indiceSerie] : null;
 if (!serie) return;
 serie.completada = !serie.completada;
+if (serie.completada) serie.temporizadorHasta = null;
 res.realizado = res.series.some(item => item.completada === true);
 guardarLocal();
 cargarPasoGuiado();
@@ -2509,13 +2609,14 @@ html += '<div class="flex-row" style="margin-bottom:6px;align-items:center;">' +
 '<span style="font-size:0.8rem;width:48px;color:var(--text-muted);">Serie ' + (Number(serie.numero) || idx+1) + '</span>' +
 '<input type="number" placeholder="Kg" id="g-serie-p-' + idx + '" value="' + escapeHtmlAttr(serie.peso || '') + '" style="margin:0;padding:6px;min-width:0;">' +
 '<input type="number" placeholder="Reps" id="g-serie-r-' + idx + '" value="' + escapeHtmlAttr(serie.reps || '') + '" style="margin:0;padding:6px;min-width:0;">' +
-'<input type="number" placeholder="Tiempo (s)" id="g-serie-t-' + idx + '" value="' + escapeHtmlAttr(serie.tiempo || '') + '" style="margin:0;padding:6px;min-width:0;">' +
+'<input type="number" placeholder="Minutos" min="0" step="0.1" id="g-serie-t-' + idx + '" value="' + escapeHtmlAttr(serie.tiempo ? (Number(serie.tiempo) / 60) : '') + '" style="margin:0;padding:6px;min-width:0;">' +
 '<button class="btn btn-secondary" style="width:auto;margin:0;padding:6px 8px;font-size:0.72rem;' + estilo + '" onclick="marcarSerieHecha(' + idx + ')">' + (hecha ? '✓ Hecha' : 'Marcar hecha') + '</button></div>';
 });
 contenedor.innerHTML = html;
 }
 actualizarCronometroSesion();
 actualizarTemporizadorDescanso();
+asegurarIntervaloTemporizadoresSeries();
 }
 
 function guiadoAnterior() {
