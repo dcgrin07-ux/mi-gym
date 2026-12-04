@@ -2387,22 +2387,24 @@ return;
 }
 let hayActivo = false;
 let finalizo = false;
-borradorSesion.resultados.forEach(resultado => (resultado.series || []).forEach((serie, idx) => {
+let finalizoActual = false;
+borradorSesion.resultados.forEach((resultado, ejercicioIdx) => (resultado.series || []).forEach((serie, idx) => {
 if (!(Number(serie.temporizadorHasta) > 0)) return;
 const restante = Math.max(0, Math.ceil((Number(serie.temporizadorHasta) - Date.now()) / 1000));
 serie.temporizadorRestante = restante;
-const display = document.getElementById('g-serie-countdown-' + idx);
+const display = guiadoIndice === ejercicioIdx ? document.getElementById('g-serie-countdown-' + idx) : null;
 if (display) display.innerText = formatearCuentaRegresiva(restante);
 if (restante === 0) {
 serie.temporizadorHasta = null;
 serie.completada = true;
 resultado.realizado = true;
 finalizo = true;
+if (guiadoIndice === ejercicioIdx) finalizoActual = true;
 } else hayActivo = true;
 }));
 if (finalizo) {
 guardarLocal();
-if (borradorSesion && borradorSesion.resultados[guiadoIndice]) cargarPasoGuiado();
+if (finalizoActual && borradorSesion && borradorSesion.resultados[guiadoIndice]) cargarPasoGuiado();
 }
 if (!hayActivo) {
 if (temporizadoresSeriesInterval) clearInterval(temporizadoresSeriesInterval);
@@ -2613,9 +2615,9 @@ html += '<div class="flex-row" style="margin-bottom:6px;align-items:center;">' +
 '<div class="flex-row" style="justify-content:flex-start;align-items:center;gap:8px;margin:4px 0 10px 48px;">' +
 '<input type="number" placeholder="Minutos" min="0" step="0.1" id="g-serie-t-' + idx + '" value="' + escapeHtmlAttr(serie.tiempo ? (Number(serie.tiempo) / 60) : '') + '" style="margin:0;padding:6px;max-width:100px;">' +
 '<strong id="g-serie-countdown-' + idx + '" style="font-variant-numeric:tabular-nums;font-size:1.15rem;min-width:52px;">' + formatearCuentaRegresiva(serie.temporizadorHasta ? Math.max(0, Math.ceil((Number(serie.temporizadorHasta) - Date.now()) / 1000)) : (serie.temporizadorRestante !== undefined ? serie.temporizadorRestante : serie.tiempo)) + '</strong>' +
-'<button class="btn btn-primary" style="width:auto;margin:0;padding:6px 10px;font-size:0.75rem;" onclick="iniciarTemporizadorSerie(' + idx + ')">▶</button>' +
-'<button class="btn btn-secondary" style="width:auto;margin:0;padding:6px 10px;font-size:0.75rem;" onclick="pausarTemporizadorSerie(' + idx + ')">⏸</button>' +
-'<button class="btn btn-secondary" style="width:auto;margin:0;padding:6px 10px;font-size:0.75rem;" onclick="reiniciarTemporizadorSerie(' + idx + ')">↻</button></div>';
+'<button class="btn btn-primary" style="width:auto;margin:0;padding:6px 10px;font-size:0.75rem;" title="Iniciar cronómetro" onclick="iniciarTemporizadorSerie(' + idx + ')">▶</button>' +
+'<button class="btn btn-secondary" style="width:auto;margin:0;padding:6px 10px;font-size:0.75rem;" title="Pausar cronómetro" onclick="pausarTemporizadorSerie(' + idx + ')">⏸</button>' +
+'<button class="btn btn-secondary" style="width:auto;margin:0;padding:6px 10px;font-size:0.75rem;" title="Reiniciar cronómetro" onclick="reiniciarTemporizadorSerie(' + idx + ')">↻</button></div>';
 });
 contenedor.innerHTML = html;
 }
