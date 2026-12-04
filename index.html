@@ -2609,8 +2609,13 @@ html += '<div class="flex-row" style="margin-bottom:6px;align-items:center;">' +
 '<span style="font-size:0.8rem;width:48px;color:var(--text-muted);">Serie ' + (Number(serie.numero) || idx+1) + '</span>' +
 '<input type="number" placeholder="Kg" id="g-serie-p-' + idx + '" value="' + escapeHtmlAttr(serie.peso || '') + '" style="margin:0;padding:6px;min-width:0;">' +
 '<input type="number" placeholder="Reps" id="g-serie-r-' + idx + '" value="' + escapeHtmlAttr(serie.reps || '') + '" style="margin:0;padding:6px;min-width:0;">' +
-'<input type="number" placeholder="Minutos" min="0" step="0.1" id="g-serie-t-' + idx + '" value="' + escapeHtmlAttr(serie.tiempo ? (Number(serie.tiempo) / 60) : '') + '" style="margin:0;padding:6px;min-width:0;">' +
-'<button class="btn btn-secondary" style="width:auto;margin:0;padding:6px 8px;font-size:0.72rem;' + estilo + '" onclick="marcarSerieHecha(' + idx + ')">' + (hecha ? '✓ Hecha' : 'Marcar hecha') + '</button></div>';
+'<button class="btn btn-secondary" style="width:auto;margin:0;padding:6px 8px;font-size:0.72rem;' + estilo + '" onclick="marcarSerieHecha(' + idx + ')">' + (hecha ? '✓ Hecha' : 'Marcar hecha') + '</button></div>' +
+'<div class="flex-row" style="justify-content:flex-start;align-items:center;gap:8px;margin:4px 0 10px 48px;">' +
+'<input type="number" placeholder="Minutos" min="0" step="0.1" id="g-serie-t-' + idx + '" value="' + escapeHtmlAttr(serie.tiempo ? (Number(serie.tiempo) / 60) : '') + '" style="margin:0;padding:6px;max-width:100px;">' +
+'<strong id="g-serie-countdown-' + idx + '" style="font-variant-numeric:tabular-nums;font-size:1.15rem;min-width:52px;">' + formatearCuentaRegresiva(serie.temporizadorHasta ? Math.max(0, Math.ceil((Number(serie.temporizadorHasta) - Date.now()) / 1000)) : (serie.temporizadorRestante !== undefined ? serie.temporizadorRestante : serie.tiempo)) + '</strong>' +
+'<button class="btn btn-primary" style="width:auto;margin:0;padding:6px 10px;font-size:0.75rem;" onclick="iniciarTemporizadorSerie(' + idx + ')">▶</button>' +
+'<button class="btn btn-secondary" style="width:auto;margin:0;padding:6px 10px;font-size:0.75rem;" onclick="pausarTemporizadorSerie(' + idx + ')">⏸</button>' +
+'<button class="btn btn-secondary" style="width:auto;margin:0;padding:6px 10px;font-size:0.75rem;" onclick="reiniciarTemporizadorSerie(' + idx + ')">↻</button></div>';
 });
 contenedor.innerHTML = html;
 }
@@ -2844,7 +2849,7 @@ let det = '';
 if(ej.isCardio && res) {
 det = `${res.minutos || 0} mins ${res.km ? '- ' + res.km + ' km' : ''}`;
 } else if(res && res.series) {
-det = res.series.map((s, sidx) => `✓ S${s.numero || sidx+1}: ${s.tiempo ? s.tiempo + ' s' : `${s.peso||0}kg x ${s.reps||0}r`}`).join(' | ');
+det = res.series.map((s, sidx) => `✓ S${s.numero || sidx+1}: ${s.tiempo ? '⏱️ ' + formatearCuentaRegresiva(Number(s.tiempo)) : `${s.peso||0}kg x ${s.reps||0}r`}`).join(' | ');
 }
 h += `<div style="border-bottom: 1px solid var(--border); padding-bottom: 6px; margin-bottom: 6px;">
 <strong>${eidx+1}. ${ej.nombre}</strong><br>
