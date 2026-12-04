@@ -388,7 +388,8 @@ font-size: 0.9rem;
 <!-- ================= PANTALLA DE ACCESO / LOGIN ================= -->
 <div id="auth-screen" class="container" style="margin-top: 50px;">
 <div class="card" style="max-width: 400px; margin: 0 auto;">
-<h2 id="auth-title" style="color: var(--accent); text-align: center; margin-bottom: 16px;">Mi Gym</h2>
+<h2 id="auth-title" style="color: var(--accent); text-align: center; margin-bottom: 4px;">Mi Gym</h2>
+<p style="text-align:center; color:var(--text-muted); font-size:0.75rem; letter-spacing:0.08em; margin-bottom:16px;">NEXUSDIGITAL</p>
 <div id="auth-error" class="alert-error hidden"></div>
 <form onsubmit="handleAuthSubmit(event)">
 <label>Correo Electrónico</label>
@@ -443,7 +444,7 @@ font-size: 0.9rem;
 <!-- ================= APLICACIÓN PRINCIPAL (PROTEGIDA) ================= -->
 <div id="app-main-wrapper" class="hidden">
 <header>
-<h1>🏋️‍♂️ Mi Gym</h1>
+<div><h1>🏋️‍♂️ Mi Gym</h1><span style="display:block; color:var(--text-muted); font-size:0.65rem; letter-spacing:0.12em; margin-top:2px;">NEXUSDIGITAL</span></div>
 <div class="flex-row" style="gap: 8px;">
 <div class="cloud-status">
 <div id="cloud-dot" class="cloud-dot offline"></div>
@@ -557,7 +558,7 @@ font-size: 0.9rem;
 <div id="div-fuerza-inputs" style="margin-top: 10px;">
 <label>Cantidad de Series</label>
 <input type="number" id="input-series-nuevo" value="3" min="1" max="20" onchange="generarInputsSeriesNuevo()">
-<label style="margin-top: 10px;">Detalle por serie (Peso y Reps):</label>
+<label style="margin-top: 10px;">Detalle por serie (Peso, Reps o Tiempo):</label>
 <div id="contenedor-series-nuevo" style="background: var(--bg-input); padding: 10px; border-radius: 8px; margin-bottom: 10px;"></div>
 </div>
 
@@ -1858,7 +1859,8 @@ for(let i=0; i<cant; i++) {
 h += '<div class="flex-row" style="margin-bottom:6px;">' +
 '<span style="font-size:0.8rem;width:55px;color:var(--text-muted);">Serie ' + (i+1) + '</span>' +
 '<input type="number" placeholder="Kg" id="nuevo-serie-peso-' + i + '" style="margin:0;padding:6px;">' +
-'<input type="number" placeholder="Reps" id="nuevo-serie-reps-' + i + '" style="margin:0;padding:6px;"></div>';
+'<input type="number" placeholder="Reps" id="nuevo-serie-reps-' + i + '" style="margin:0;padding:6px;">' +
+'<input type="number" placeholder="Tiempo (s)" id="nuevo-serie-tiempo-' + i + '" style="margin:0;padding:6px;"></div>';
 }
 container.innerHTML = h;
 }
@@ -1882,7 +1884,8 @@ let seriesArr = [];
 for(let i=0; i<cant; i++) {
 let p = document.getElementById('nuevo-serie-peso-' + i).value;
 let r = document.getElementById('nuevo-serie-reps-' + i).value;
-seriesArr.push({ peso: p, reps: r });
+let t = document.getElementById('nuevo-serie-tiempo-' + i).value;
+seriesArr.push({ peso: p, reps: r, tiempo: t });
 }
 ejercicioObj.series = seriesArr;
 }
@@ -1906,7 +1909,7 @@ let detalle = '';
 if(ej.isCardio) {
 detalle = 'Cardio: ' + (ej.minutos || 0) + ' mins ' + (ej.km ? '- ' + ej.km + ' km' : '');
 } else if(Array.isArray(ej.series)) {
-detalle = ej.series.map((s, sidx) => 'S' + (sidx+1) + ': ' + (s.peso || 0) + 'kg x ' + (s.reps || 0) + 'r').join(' | ');
+detalle = ej.series.map((s, sidx) => 'S' + (sidx+1) + ': ' + (s.tiempo ? (s.tiempo + ' s') : ((s.peso || 0) + 'kg x ' + (s.reps || 0) + 'r'))).join(' | ');
 }
 const videoAction = Array.isArray(ej.videos) && ej.videos.length
 ? 'mostrarVideosEjercicio(rutinasPersonalizadas[rutinaSeleccionadaKey][' + idx + '])'
@@ -2004,7 +2007,7 @@ let existentes = Array.isArray(seriesExistentes) ? seriesExistentes : [];
 if (!Array.isArray(seriesExistentes)) {
 existentes = [];
 for (let i=0; document.getElementById('edit-serie-peso-' + i); i++) {
-existentes.push({ peso: document.getElementById('edit-serie-peso-' + i).value, reps: document.getElementById('edit-serie-reps-' + i).value });
+existentes.push({ peso: document.getElementById('edit-serie-peso-' + i).value, reps: document.getElementById('edit-serie-reps-' + i).value, tiempo: document.getElementById('edit-serie-tiempo-' + i).value });
 }
 }
 let cant = Math.max(1, Math.min(20, parseInt(document.getElementById('edit-ej-series-cant').value) || 3));
@@ -2014,7 +2017,8 @@ for(let i=0; i<cant; i++) {
 const serie = existentes[i] || {};
 html += '<div class="flex-row" style="margin-bottom:6px;"><span style="font-size:0.8rem;width:55px;color:var(--text-muted);">Serie ' + (i+1) + '</span>' +
 '<input type="number" placeholder="Kg" id="edit-serie-peso-' + i + '" value="' + escapeHtmlAttr(serie.peso || '') + '" style="margin:0;padding:6px;">' +
-'<input type="number" placeholder="Reps" id="edit-serie-reps-' + i + '" value="' + escapeHtmlAttr(serie.reps || '') + '" style="margin:0;padding:6px;"></div>';
+'<input type="number" placeholder="Reps" id="edit-serie-reps-' + i + '" value="' + escapeHtmlAttr(serie.reps || '') + '" style="margin:0;padding:6px;">' +
+'<input type="number" placeholder="Tiempo (s)" id="edit-serie-tiempo-' + i + '" value="' + escapeHtmlAttr(serie.tiempo || '') + '" style="margin:0;padding:6px;"></div>';
 }
 container.innerHTML = html;
 }
@@ -2024,7 +2028,7 @@ const cantidad = document.getElementById('edit-ej-series-cant');
 const actual = parseInt(cantidad.value) || 1;
 const existentes = [];
 for (let i=0; document.getElementById('edit-serie-peso-' + i); i++) {
-existentes.push({ peso: document.getElementById('edit-serie-peso-' + i).value, reps: document.getElementById('edit-serie-reps-' + i).value });
+existentes.push({ peso: document.getElementById('edit-serie-peso-' + i).value, reps: document.getElementById('edit-serie-reps-' + i).value, tiempo: document.getElementById('edit-serie-tiempo-' + i).value });
 }
 cantidad.value = Math.max(1, Math.min(20, actual + cambio));
 generarInputsSeriesEdicion(existentes);
@@ -2065,7 +2069,8 @@ let seriesArr = [];
 for(let i=0; i<cant; i++) {
 let p = document.getElementById(`edit-serie-peso-${i}`).value;
 let r = document.getElementById(`edit-serie-reps-${i}`).value;
-seriesArr.push({ peso: p, reps: r });
+let t = document.getElementById(`edit-serie-tiempo-${i}`).value;
+seriesArr.push({ peso: p, reps: r, tiempo: t });
 }
 ej.series = seriesArr;
 }
@@ -2198,6 +2203,7 @@ series: ejercicio.isCardio ? [] : seriesPrevias.map((serie, serieIdx) => ({
 numero: Number(serie.numero) || serieIdx + 1,
 peso: serie.peso || '',
 reps: serie.reps || '',
+tiempo: serie.tiempo || '',
 completada: serie.completada === true
 }))
 };
@@ -2262,6 +2268,7 @@ const seriePlantilla = plantilla.series[numero - 1];
 if (!seriePlantilla) return;
 if (serieHecha.peso !== undefined && String(serieHecha.peso).trim() !== '') seriePlantilla.peso = serieHecha.peso;
 if (serieHecha.reps !== undefined && String(serieHecha.reps).trim() !== '') seriePlantilla.reps = serieHecha.reps;
+if (serieHecha.tiempo !== undefined && String(serieHecha.tiempo).trim() !== '') seriePlantilla.tiempo = serieHecha.tiempo;
 });
 });
 }
@@ -2369,8 +2376,10 @@ if (km) res.km = km.value;
 res.series.forEach((serie, idx) => {
 const peso = document.getElementById('g-serie-p-' + idx);
 const reps = document.getElementById('g-serie-r-' + idx);
+const tiempo = document.getElementById('g-serie-t-' + idx);
 if (peso) serie.peso = peso.value;
 if (reps) serie.reps = reps.value;
+if (tiempo) serie.tiempo = tiempo.value;
 });
 res.realizado = res.series.some(serie => serie.completada === true);
 }
@@ -2498,6 +2507,7 @@ html += '<div class="flex-row" style="margin-bottom:6px;align-items:center;">' +
 '<span style="font-size:0.8rem;width:48px;color:var(--text-muted);">Serie ' + (Number(serie.numero) || idx+1) + '</span>' +
 '<input type="number" placeholder="Kg" id="g-serie-p-' + idx + '" value="' + escapeHtmlAttr(serie.peso || '') + '" style="margin:0;padding:6px;min-width:0;">' +
 '<input type="number" placeholder="Reps" id="g-serie-r-' + idx + '" value="' + escapeHtmlAttr(serie.reps || '') + '" style="margin:0;padding:6px;min-width:0;">' +
+'<input type="number" placeholder="Tiempo (s)" id="g-serie-t-' + idx + '" value="' + escapeHtmlAttr(serie.tiempo || '') + '" style="margin:0;padding:6px;min-width:0;">' +
 '<button class="btn btn-secondary" style="width:auto;margin:0;padding:6px 8px;font-size:0.72rem;' + estilo + '" onclick="marcarSerieHecha(' + idx + ')">' + (hecha ? '✓ Hecha' : 'Marcar hecha') + '</button></div>';
 });
 contenedor.innerHTML = html;
@@ -2731,7 +2741,7 @@ let det = '';
 if(ej.isCardio && res) {
 det = `${res.minutos || 0} mins ${res.km ? '- ' + res.km + ' km' : ''}`;
 } else if(res && res.series) {
-det = res.series.map((s, sidx) => `✓ S${s.numero || sidx+1}: ${s.peso||0}kg x ${s.reps||0}r`).join(' | ');
+det = res.series.map((s, sidx) => `✓ S${s.numero || sidx+1}: ${s.tiempo ? s.tiempo + ' s' : `${s.peso||0}kg x ${s.reps||0}r`}`).join(' | ');
 }
 h += `<div style="border-bottom: 1px solid var(--border); padding-bottom: 6px; margin-bottom: 6px;">
 <strong>${eidx+1}. ${ej.nombre}</strong><br>
